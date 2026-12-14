@@ -62,6 +62,15 @@ body:not(.entry-page) .header {
   border-bottom: 1px solid color-mix(in srgb, var(--octc-color-border) 48%, transparent);
 }
 
+/* holo 3.x はヘッダーを透過にしてブラーも外したため、スクロールした本文が
+   ヘッダーの文字と重なる。ドキュメントページでは常時ブラーをかける。 */
+@media (min-width: 769px) {
+  body:not(.entry-page) .header {
+    backdrop-filter: blur(14px) saturate(150%);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+  }
+}
+
 /* モバイルのサイドバーは alpha.9 (#915) から「header〜footer 間のフル
    シートを translateY で開閉し、内部を overflow-y: auto でスクロール」
    という設計になった。holoの無スコープな top:0 がベーステーマの
@@ -105,6 +114,14 @@ body:not(.entry-page) .header {
    本文フォントへの追従と、タイトルバー(.play-title)の結合のみ行う。 */
 ox-code-play {
   display: block;
+}
+
+/* 実行環境の名前(Rust Playground 等)と英語の状態表示は出さない。
+   実行中は「中断」ボタンと出力タブで状態が分かる。後から注入される
+   ウィジェットCSSの display:flex に勝つよう親クラスで詳細度を上げる。 */
+.ox-code-play .ox-code-play__runtime,
+.ox-code-play .ox-code-play__status {
+  display: none;
 }
 
 /* preprocess-docs.mjs が RustPlay の title 属性から生成するタイトルバー。

@@ -3,15 +3,14 @@
 // dist HTML を走査し、該当ブロックだけを Shiki でハイライトして
 // ox-content 本体と同一の CSS 変数契約(--octc-shiki-* + GitHub Dark
 // フォールバック、crates/ox_content_highlight 由来)の markup に置き換える。
-// toml/wgsl は 3.0.0-alpha.4 でネイティブ文法が追加されたため対象から
-// 外した(#817)。asm/llvm も upstream に文法が追加されたら削除する。
+// toml/wgsl/asm はネイティブ文法があるので対象外。llvm も upstream に
+// 文法が追加されたら削除する。
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHighlighter, createCssVariablesTheme } from 'shiki';
-import asm from 'shiki/langs/asm.mjs';
 import llvm from 'shiki/langs/llvm.mjs';
 
-const LANGS = [...asm, ...llvm];
-const LANG_NAMES = ['asm', 'llvm'];
+const LANGS = [...llvm];
+const LANG_NAMES = ['llvm'];
 
 // ox-content native highlighter (theme.rs) と同一のトークン→フォールバック表。
 // 変数プレフィックスは alpha.9 で --octc-shiki-* から --octc-syntax-* に、

@@ -8,17 +8,11 @@
 //
 // :::note は v3 の containers オプションがそのまま処理するので展開しない
 // (タイポ検出のため :::note 以外のディレクティブは引き続きエラーにする)。
-//
-// code-play の config はグローバル設定しか無いため、RustPlay 属性由来の
-// widget 別 config (mode="release" / channel="nightly" 等) はページごとの
-// フェンス順 manifest に書き出し、ビルド後に scripts/patch-code-play.mjs が
-// dist の payload へ反映する。
 import { globSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const SRC = 'docs';
 const OUT = '.ox-docs';
-export const MANIFEST = join(OUT, 'code-play-manifest.json');
 
 const escapeHtml = (s) =>
   s
@@ -41,29 +35,31 @@ function validateDirectives(src, file) {
   }
 }
 
-function expandRustPlay(src, file, fences) {
-  return src.replace(/^<RustPlay\s+([^>]*?)\/>[ \t]*$/gm, (whole, attrText) => {
+function expandRustPlay(src, file) {
+  let count = 0;
+  const text = src.replace(/^<RustPlay\s+([^>]*?)\/>[ \t]*$/gm, (whole, attrText) => {
     const attrs = {};
     for (const am of attrText.matchAll(/(\w+)="([^"]*)"/g)) attrs[am[1]] = am[2];
     const { snippet, title, channel = 'stable', mode = 'debug', edition = '2024' } = attrs;
     if (!snippet) throw new Error(`${file}: RustPlay without snippet: ${whole}`);
     const path = join('src/snippets', `${snippet}.rs`);
     const code = readFileSync(path, 'utf8').replace(/\n+$/, '');
-    // code-play カタログの既定値(stable/debug/2024)と異なる分だけを記録
-    const config = {};
-    if (channel !== 'stable') config.channel = channel;
-    if (mode !== 'debug') config.mode = mode;
-    if (edition !== '2024') config.edition = edition;
-    fences.push({ snippet, code, config });
+    // code-play カタログの既定値(stable/debug/2024)と異なる分だけを渡す
+    const meta = ['play'];
+    if (channel !== 'stable') meta.push(`play-channel=${channel}`);
+    if (mode !== 'debug') meta.push(`play-mode=${mode}`);
+    if (edition !== '2024') meta.push(`play-edition=${edition}`);
+    count++;
     return [
       '',
       ...(title ? [`<div class="play-title">${escapeHtml(title)}</div>`, ''] : []),
-      '```rust play',
+      '```rust ' + meta.join(' '),
       code,
       '```',
       '',
     ].join('\n');
   });
+  return { text, count };
 }
 
 // Starlight は frontmatter の title をページ見出し(h1)として描画するが、
@@ -82,7 +78,6 @@ function injectTitleHeading(src) {
 export function preprocessDocs() {
   rmSync(OUT, { recursive: true, force: true });
   const files = globSync(`${SRC}/**/*.md`);
-  const manifest = {};
   let plays = 0;
   let asides = 0;
   for (const file of files) {
@@ -90,15 +85,13 @@ export function preprocessDocs() {
     asides += (text.match(/^:::note/gm) ?? []).length;
     validateDirectives(text, file);
     text = injectTitleHeading(text);
-    const fences = [];
-    text = expandRustPlay(text, file, fences);
-    plays += fences.length;
-    if (fences.length > 0) manifest[file.slice(SRC.length + 1).replace(/\.md$/, '')] = fences;
+    const expanded = expandRustPlay(text, file);
+    text = expanded.text;
+    plays += expanded.count;
     const dest = join(OUT, file.slice(SRC.length + 1));
     mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, text);
   }
-  writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2));
   return { files: files.length, plays, asides };
 }
 

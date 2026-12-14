@@ -32,6 +32,9 @@ ok('h1 title', (await page.textContent('article h1'))?.trim() === 'state・nonce
 ok('sidebar group', (await page.textContent('.sidebar'))?.includes('Part II: OpenID Connectを知る'));
 ok('sidebar label', (await page.textContent('.sidebar'))?.includes('9. state・nonce・PKCE'));
 ok('toc localized', (await page.textContent('.toc-title'))?.trim() === '目次');
+ok('header logo', await page.locator('header .header-logo').isVisible().catch(() => false));
+const headerBlur = await page.evaluate(() => getComputedStyle(document.querySelector('.header')).backdropFilter);
+ok('header blur', headerBlur.includes('blur'), headerBlur);
 const play = page.locator('ox-code-play').first();
 ok('code-play count', (await page.locator('ox-code-play').count()) === 3, String(await page.locator('ox-code-play').count()));
 ok('code-play highlight', (await play.locator('pre.ox-highlight').count()) === 1);
@@ -50,6 +53,11 @@ ok('pager label ja', (await page.locator('.pager .pager-label').first().textCont
 // ja-ui.js が Run → 実行 に置換していることも同時に検証する
 const runBtn = play.locator('button[data-ox-action="run"]');
 await runBtn.waitFor({ timeout: 10000 });
+// 実行環境の名前や実行状態の英語表示は UI に出さない方針
+const chrome = await play.evaluate((el) =>
+  [...el.querySelectorAll('.ox-code-play__runtime, .ox-code-play__status')].map((n) => getComputedStyle(n).display)
+);
+ok('code-play chrome hidden', chrome.length === 2 && chrome.every((d) => d === 'none'), chrome.join(','));
 ok('run button ja', (await runBtn.textContent())?.trim() === '実行');
 // ch09 の先頭 widget は既定の debug モード
 const overflowConfig = await playConfig(page, 0);

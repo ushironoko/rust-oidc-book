@@ -13,10 +13,10 @@
     "deploy:preview": "void deploy --project rust-oidc-book-preview --dir dist"
   },
   "dependencies": {
-    "@ox-content/code-play": "3.0.0-alpha.9",
-    "@ox-content/theme-color-github": "3.0.0-alpha.9",
-    "@ox-content/theme-holo": "3.0.0-alpha.9",
-    "@ox-content/vite-plugin": "3.0.0-alpha.9",
+    "@ox-content/code-play": "3.15.0",
+    "@ox-content/theme-color-github": "3.15.0",
+    "@ox-content/theme-holo": "3.15.0",
+    "@ox-content/vite-plugin": "3.15.0",
     "shiki": "4.4.2",
     "vite": "8.2.2"
   },

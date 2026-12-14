@@ -5,7 +5,6 @@ import { codePlay } from '@ox-content/code-play';
 import holo from '@ox-content/theme-holo';
 import github from '@ox-content/theme-color-github';
 import { preprocessDocs } from './scripts/preprocess-docs.mjs';
-import { patchCodePlay } from './scripts/patch-code-play.mjs';
 import { highlightFallback } from './scripts/highlight-fallback.mjs';
 import { verifyBuild } from './scripts/verify-build.mjs';
 import { buildSidebar } from './config/sidebar.mjs';
@@ -43,18 +42,13 @@ function preprocessPlugin(): Plugin {
 }
 
 // SSG と code-play の closeBundle(登録順に走る)より後ろで dist を後処理する。
-// 1. patchCodePlay: RustPlay 属性由来の widget 別 config(release/nightly)を
-//    payload に反映(code-play はグローバル config しか持たないため)
-// 2. highlightFallback: tree-sitter 非対応言語(wgsl/asm/llvm/toml)を Shiki で
-//    ハイライト(v3 で highlightLangs が削除されたための暫定措置)
-// 3. verifyBuild: mermaid サイレントフォールバック等の検出
+// 1. highlightFallback: tree-sitter 文法の無い言語(llvm)を Shiki でハイライト
+// 2. verifyBuild: mermaid サイレントフォールバック等の検出
 function postBuildPlugin(): Plugin {
   return {
     name: 'book:post-build',
     apply: 'build',
     async closeBundle() {
-      const p = patchCodePlay('dist');
-      console.log(`[patch-code-play] ${p.widgets} widgets, ${p.patched} patched`);
       const h = await highlightFallback('dist');
       console.log(
         `[highlight-fallback] ${h.blocks} blocks highlighted (${h.langs.join(', ') || 'none'})`
@@ -104,6 +98,7 @@ export default defineConfig({
           {
             // v3 で右カラム目次(On this page)が opt-in になった
             aside: true,
+            header: { logo: '/logo.svg' },
             embed: {
               head:
                 '<link rel="icon" type="image/svg+xml" href="/logo.svg">' +
@@ -122,7 +117,7 @@ export default defineConfig({
     codePlay({
       // Rust: Run + Typecheck。実行は play.rust-lang.org へブラウザから
       // 直接 POST(旧 rust-play.js と同方式)。widget 別の channel/mode は
-      // postBuildPlugin の patchCodePlay が payload に反映する
+      // preprocess-docs がフェンスの play-* 属性で渡す
       languages: { rust: true },
       srcDir: '.ox-docs',
     }),
